@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { services } from '../data/services'
 import { images } from '../data/images'
+import { WHATSAPP_NUMBER, CLINIC_NAME, buildWhatsAppLink } from '../data/config'
 import { useReveal } from '../hooks/useReveal'
 import './Contact.css'
 
 const initialForm = {
   name: '',
-  email: '',
   phone: '',
   service: services[0]?.id ?? '',
   date: '',
@@ -25,8 +25,9 @@ const infoItems = [
     ),
   },
   {
-    label: 'Call Us',
-    value: '(415) 555-0198',
+    label: 'Chat on WhatsApp',
+    value: '+1 415 555 0100',
+    href: buildWhatsAppLink(`Hi ${CLINIC_NAME}! I'd like to know more about your treatments.`),
     icon: (
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4">
         <path d="M6.5 3.5c1 0 2.7 2.4 2.7 3.5 0 1-1.5 1.7-1.5 2.7 0 1.9 2.7 4.6 4.6 6.5s2.7 1.5 3.7 1.5c1 0 3.5-1.5 4.5-.5.9.9 2.5 3 .8 4.6-1.1 1-2.9 1.7-4.6 1.2-3.3-1-7.1-3.6-9.9-6.4S1.9 10.7 1 7.4C.5 5.7 1.2 3.9 2.2 2.8c1.6-1.7 3.3-.1 4.3.7z" strokeLinejoin="round" />
@@ -46,6 +47,7 @@ const infoItems = [
   {
     label: 'Email',
     value: 'hello@lumiereclinic.example',
+    href: 'mailto:hello@lumiereclinic.example',
     icon: (
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4">
         <rect x="3" y="5.5" width="18" height="13" rx="2" />
@@ -55,37 +57,32 @@ const infoItems = [
   },
 ]
 
+function formatWhatsAppMessage(form) {
+  const service = services.find((s) => s.id === form.service)
+  const lines = [
+    `Hi ${CLINIC_NAME}! I'd like to book a consultation.`,
+    `Name: ${form.name}`,
+    `Phone: ${form.phone}`,
+    `Service: ${service ? service.name : form.service}`,
+  ]
+  if (form.date) lines.push(`Preferred Date: ${form.date}`)
+  if (form.message.trim()) lines.push(`Message: ${form.message.trim()}`)
+  return lines.join('\n')
+}
+
 export default function Contact() {
   const ref = useReveal()
   const [form, setForm] = useState(initialForm)
-  const [status, setStatus] = useState({ state: 'idle', message: '' })
 
   const handleChange = (e) => {
     const { name, value } = e.target
     setForm((prev) => ({ ...prev, [name]: value }))
   }
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = (e) => {
     e.preventDefault()
-    setStatus({ state: 'loading', message: '' })
-
-    try {
-      const res = await fetch('/api/bookings', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(form),
-      })
-      const data = await res.json()
-
-      if (!res.ok) {
-        throw new Error(data.error || 'Something went wrong. Please try again.')
-      }
-
-      setStatus({ state: 'success', message: data.message })
-      setForm(initialForm)
-    } catch (err) {
-      setStatus({ state: 'error', message: err.message })
-    }
+    const link = buildWhatsAppLink(formatWhatsAppMessage(form))
+    window.open(link, '_blank', 'noopener,noreferrer')
   }
 
   return (
@@ -102,8 +99,8 @@ export default function Contact() {
         <div className="contact__info fade-up">
           <h3>Book Your Consultation</h3>
           <p className="contact__info-lead">
-            Tell us a little about what you&rsquo;re looking for and our care team will confirm
-            your appointment within one business day.
+            Fill in a few details and we&rsquo;ll open WhatsApp with your message ready to send
+            &mdash; our care team typically replies within the hour.
           </p>
 
           <ul className="contact__info-list">
@@ -112,7 +109,13 @@ export default function Contact() {
                 <span className="contact__info-icon">{item.icon}</span>
                 <div>
                   <span className="contact__info-label">{item.label}</span>
-                  <span className="contact__info-value">{item.value}</span>
+                  {item.href ? (
+                    <a className="contact__info-value contact__info-link" href={item.href} target={item.href.startsWith('http') ? '_blank' : undefined} rel="noreferrer">
+                      {item.value}
+                    </a>
+                  ) : (
+                    <span className="contact__info-value">{item.value}</span>
+                  )}
                 </div>
               </li>
             ))}
@@ -120,16 +123,10 @@ export default function Contact() {
         </div>
 
         <form className="contact__form fade-up fade-up-delay-1" onSubmit={handleSubmit}>
-          <div className="contact__form-row">
-            <label>
-              Full Name
-              <input type="text" name="name" required value={form.name} onChange={handleChange} placeholder="Jane Doe" />
-            </label>
-            <label>
-              Email
-              <input type="email" name="email" required value={form.email} onChange={handleChange} placeholder="jane@email.com" />
-            </label>
-          </div>
+          <label>
+            Full Name
+            <input type="text" name="name" required value={form.name} onChange={handleChange} placeholder="Jane Doe" />
+          </label>
 
           <div className="contact__form-row">
             <label>
@@ -156,12 +153,9 @@ export default function Contact() {
             <textarea name="message" rows="4" value={form.message} onChange={handleChange} placeholder="Tell us about your skin goals or any questions..." />
           </label>
 
-          <button type="submit" className="btn btn-accent contact__submit" disabled={status.state === 'loading'}>
-            {status.state === 'loading' ? 'Sending...' : 'Request Appointment'}
+          <button type="submit" className="btn btn-accent contact__submit">
+            Continue on WhatsApp
           </button>
-
-          {status.state === 'success' && <p className="contact__status contact__status--success">{status.message}</p>}
-          {status.state === 'error' && <p className="contact__status contact__status--error">{status.message}</p>}
         </form>
       </div>
     </section>

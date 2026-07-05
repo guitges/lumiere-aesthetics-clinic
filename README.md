@@ -1,20 +1,21 @@
 # Lumière — Aesthetics & Skin Clinic
 
-A full-stack portfolio project: a modern, professional website for a fictional
-boutique beauty clinic, built with **React (Vite)** on the frontend and
-**Node.js / Express** on the backend.
+A static, mobile-first portfolio site for a fictional boutique beauty clinic,
+built with **React (Vite)**. No backend, no database — the contact form
+builds a pre-filled WhatsApp message and opens a chat, which is how most
+small clinics actually want to handle bookings.
 
-![stack](https://img.shields.io/badge/frontend-React%20%2B%20Vite-61DAFB) ![stack](https://img.shields.io/badge/backend-Node.js%20%2B%20Express-339933)
+![stack](https://img.shields.io/badge/frontend-React%20%2B%20Vite-61DAFB) ![stack](https://img.shields.io/badge/hosting-static-brightgreen)
 
 ## Features
 
-- Responsive, single-page marketing site: hero, about, services, gallery,
-  team, testimonials, and a working booking/contact form
+- Fully responsive, single-page marketing site: hero, about, services,
+  gallery, team, testimonials, and a contact section
+- Contact form and a floating action button both hand off to **WhatsApp**
+  with the visitor's details pre-filled in the message — no server required
 - Scroll-triggered reveal animations (IntersectionObserver, no libraries)
-- Functional booking form wired to a real Express API, with server-side
-  validation and JSON-file persistence
 - Curated, license-free photography (Unsplash) across every section
-- Mobile-first responsive layout with an animated mobile nav menu
+- Pure static output — deploys for free to Netlify, Vercel, GitHub Pages, etc.
 
 > **Note:** Lumière is a fictional clinic created for portfolio purposes.
 > Photography is sourced from [Unsplash](https://unsplash.com) under the
@@ -22,27 +23,20 @@ boutique beauty clinic, built with **React (Vite)** on the frontend and
 
 ## Tech Stack
 
-| Layer    | Tech |
-|----------|------|
-| Frontend | React 18, Vite 5, plain CSS (custom design system, no UI framework) |
-| Backend  | Node.js, Express 4 |
-| Storage  | JSON file (`server/data/bookings.json`) — swap for a real DB in production |
+React 18, Vite 5, plain CSS (custom design system, no UI framework). No
+backend, no database, no API.
 
 ## Project Structure
 
 ```
 clinic/
-├── client/               # React + Vite frontend
+├── client/
 │   ├── src/
 │   │   ├── components/   # Navbar, Hero, About, Services, Gallery, Team, ...
-│   │   ├── data/         # services, team, testimonials, image manifest
+│   │   ├── data/         # services, team, testimonials, image manifest, config
 │   │   └── hooks/        # useReveal (scroll animations)
-│   └── vite.config.js    # dev server + /api proxy to backend
-├── server/                # Express backend
-│   ├── routes/bookings.js
-│   ├── utils/store.js    # JSON file persistence
-│   └── index.js          # serves the API, and client/dist in production
-└── package.json          # root scripts (concurrently runs both)
+│   └── vite.config.js
+└── package.json          # root scripts delegate to client/
 ```
 
 ## Getting Started
@@ -50,51 +44,40 @@ clinic/
 Requires Node.js 18+.
 
 ```bash
-# 1. install everything (root, client, server)
-npm run install:all
-
-# 2. run both dev servers together (client on :5173, API on :5000)
-npm run dev
+npm run install:all   # installs client dependencies
+npm run dev           # starts the Vite dev server at http://localhost:5173
 ```
-
-Open http://localhost:5173 — the Vite dev server proxies `/api/*` requests
-to the Express server automatically.
 
 ### Production build
 
 ```bash
-npm run build   # builds the React app into client/dist
-npm start       # builds, then serves client/dist + the API from one process on :5000
+npm run build     # outputs static files to client/dist
+npm run preview   # preview the production build locally
 ```
 
-## API
+Deploy `client/dist` to any static host (Netlify, Vercel, GitHub Pages,
+Cloudflare Pages, S3, etc.) — no server process needed.
 
-| Method | Route             | Description                          |
-|--------|-------------------|---------------------------------------|
-| GET    | `/api/health`      | Health check                          |
-| GET    | `/api/bookings`    | List all booking requests             |
-| POST   | `/api/bookings`    | Submit a new consultation request     |
+## Reselling / customizing per client
 
-`POST /api/bookings` body:
+This is designed to be reused as a template — swap the following before
+selling it to a new clinic:
 
-```json
-{
-  "name": "Jane Doe",
-  "email": "jane@email.com",
-  "phone": "(415) 555-0100",
-  "service": "signature-facials",
-  "date": "2026-08-01",
-  "message": "Optional notes"
-}
-```
+1. **`client/src/data/config.js`** — WhatsApp number and clinic name
+2. **`client/src/data/images.js`** — replace with the client's real photos
+3. **`client/src/data/services.js` / `team.js` / `testimonials.js`** — real
+   services, staff, and reviews
+4. Colors/fonts in **`client/src/index.css`** (`:root` variables) and the
+   logo text in **`Navbar.jsx`** / **`Footer.jsx`**
+5. Contact details (address, hours, email) in **`Contact.jsx`**
 
 ## Known dev-only advisory
 
 `npm audit` flags a moderate advisory in `esbuild` (via Vite 5), which only
 affects the local Vite **dev server** (not the production build) and only
 allows a malicious webpage to read dev-server responses if you're browsing
-untrusted sites while `npm run dev` is running. Not applicable to production
-deployments, which serve the static build from Express.
+untrusted sites while `npm run dev` is running. Not applicable to the
+deployed static build.
 
 ## License
 
